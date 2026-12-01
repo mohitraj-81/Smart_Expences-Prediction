@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Expense Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top"><div><p class="eyebrow">PERSONAL FINANCE ANALYTICS</p><h1>Smart Expense Prediction</h1><p>Understand your spending and forecast your next month.</p></div><div class="mark">₹</div></header>
+    <section class="stats">
+      <article class="card"><span>Total recorded expenses</span><strong>₹{{ "{:,.0f}".format(total) }}</strong><small>{{ count }} transactions</small></article>
+      <article class="card highlight"><span>Next month prediction</span>{% if prediction is not none %}<strong>₹{{ "{:,.0f}".format(prediction) }}</strong><small>{{ prediction_month }} · ML estimate</small>{% else %}<strong>Not available</strong><small>Train model first</small>{% endif %}</article>
+    </section>
+    <section class="charts">
+      <article class="panel"><h2>Monthly expenses</h2><canvas id="monthlyChart"></canvas></article>
+      <article class="panel"><h2>Spending by category</h2><canvas id="categoryChart"></canvas></article>
+    </section>
+    <section class="panel">
+      <h2>Add a new expense</h2>
+      {% with messages = get_flashed_messages() %}{% if messages %}<p class="notice">{{ messages[0] }}</p>{% endif %}{% endwith %}
+      <form action="/add" method="post" class="expense-form">
+        <label>Date<input type="date" name="date" required></label>
+        <label>Category<select name="category" required><option value="">Choose category</option>{% for c in ["Food","Transport","Shopping","Education","Entertainment","Bills","Healthcare","Other"] %}<option>{{ c }}</option>{% endfor %}</select></label>
+        <label>Amount (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
+        <label>Description<input type="text" name="description" placeholder="Optional"></label>
+        <button type="submit">Add expense</button>
+      </form>
+    </section>
+    <section class="panel"><h2>Recent transactions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>{% for row in recent %}<tr><td>{{ row.date }}</td><td>{{ row.category }}</td><td>{{ row.description or "—" }}</td><td>₹{{ "{:,.2f}".format(row.amount) }}</td></tr>{% endfor %}</tbody></table></div></section>
+    <p class="foot">Educational demo using sample synthetic data. Predictions are estimates, not financial advice.</p>
+  </main>
+<script>
+new Chart(document.getElementById("monthlyChart"), {
+ type:"line", data:{labels:{{ months|tojson }}, datasets:[{label:"Expenses (₹)",data:{{ monthly_values|tojson }},tension:.3,fill:true}]},
+ options:{responsive:true,plugins:{legend:{display:false}}}
+});
+new Chart(document.getElementById("categoryChart"), {
+ type:"doughnut", data:{labels:{{ categories|tojson }}, datasets:[{data:{{ category_values|tojson }}}]},
+ options:{responsive:true}
+});
+</script>
+</body></html>
